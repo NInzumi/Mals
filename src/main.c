@@ -27,7 +27,7 @@ bool DrawTriangleButton(TriangleButton *trg, bool shrink, int shrink_count) {
   Vector2 trgBotRig = trg->PointBottomRight;
   if (shrink) {
     trgTop = (Vector2){trg->PointTop.x ,trg->PointTop.y + shrink_count};
-    trgBotLef = (Vector2){trg->PointBottomLeft.x + shrink_count, trg->PointTop.y - shrink_count};
+    trgBotLef = (Vector2){trg->PointBottomLeft.x + shrink_count, trg->PointBottomLeft.y - shrink_count};
     trgBotRig = (Vector2){trg->PointBottomRight.x - shrink_count, trg->PointBottomRight.y - shrink_count};
   }
   bool click = CheckCollisionPointTriangle(GetMousePosition(), trgBotLef, trgTop, trgBotRig) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON) ? true :false;
