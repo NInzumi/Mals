@@ -4,6 +4,8 @@ project(Mals)
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${PROJECT_NAME}")
+
 include(FetchContent)
 FetchContent_Declare(raylib GIT_REPOSITORY https://github.com/raysan5/raylib.git GIT_TAG 6.2)
 
@@ -20,9 +22,17 @@ endif()
 #dev only
 set(OPENGL_VERSION "2.1" CACHE STRING "" FORCE)
 
-
+FetchContent_MakeAvailable(raylib)
 file(GLOB_RECURSE src "${PROJECT_SOURCE_DIR}/src/*.c")
 add_executable(${PROJECT_NAME} ${src})
-FetchContent_MakeAvailable(raylib)
 target_include_directories(${PROJECT_NAME} PRIVATE CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/include")
 target_link_libraries(${PROJECT_NAME} raylib)
+
+
+if(NOT EXISTS "${CMAKE_BINARY_DIR}/${PROJECT_NAME}")
+  file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/${PROJECT_NAME}")  
+endif()
+add_custom_command(TARGET "${PROJECT_NAME}" POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/assets"
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${CMAKE_CURRENT_SOURCE_DIR}/assets" "${CMAKE_BINARY_DIR}/${PROJECT_NAME}/assets"
+)
