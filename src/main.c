@@ -1,30 +1,32 @@
 #include "raylib.h"
-#include "GLFW/glfw3.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include <math.h>
 #include <stdio.h>
 
 const int gap = 20;
 
-typedef enum {BOXSTYLE_CIRCLE,BOXSTYLE_RECTANGLE,BOXSTYLE_ROUND_RECTANGLE,BOXSTYLE_NONE} BoxStyle_Type;
+typedef enum {BOXSTYLE_RECTANGLE,BOXSTYLE_ROUND_RECTANGLE} BoxStyle_Type;
 typedef struct {
   Vector2 Position;
   Vector2 Size;
   BoxStyle_Type Type;
+  float roundness;
+  float Smoothness;
   Color BackGroundColor;
-  bool UseOutline;
+  bool Use_Outline;
   float OutlineThickness;
   Color OutlineColor;
   bool CenterAsPosition;
 } BoxStyle;
 typedef struct {
   char *Text;
+  Font font;
   Vector2 Position;
+  int padding;
   float Size;
   float Spacing; 
   Color Color;
-} Text;
+} TextInfo;
 typedef struct {
   Vector2 PointTop;
   Vector2 PointBottomLeft;
@@ -32,6 +34,9 @@ typedef struct {
   Color BackgroundColor;
   bool isHovered;
   bool isFlipped;
+  bool Use_Outline;
+  float OutlineThickness;
+  Color OutlineColor;
 } TriangleButton;
 
 typedef enum {WindowState_MainMenu,WindowState_Select,WindowState_Edit} WindowState;
@@ -40,17 +45,20 @@ inline static float PercentOf(float Value,float Percent_Value) {
   return Value * Percent_Value / 100;
 }
 
-void UpdatePoint (Vector2 *PointA,Vector2 *PointB,Vector2 *PointC, Vector2 *WorkingArea) {
+void UpdatePoint (Vector2 *PointA,Vector2 *PointB,Vector2 *PointC, Vector2 *WorkingAreaPosition ,Vector2 *WorkingArea) {
   int CurrentWindowSizeX = WorkingArea->x;
-  int currentWindowSizeY = WorkingArea->y;
-  *PointA = (Vector2){(float) CurrentWindowSizeX/2,(float) currentWindowSizeY};
-  *PointB = (Vector2){(float) CurrentWindowSizeX * 3 / 4,(float)currentWindowSizeY / 2};
-  *PointC = (Vector2){(float) CurrentWindowSizeX / 4, (float)currentWindowSizeY / 2};
+  int CurrentWindowSizeY = WorkingArea->y;
+  int CurrentWindowPositionX = WorkingAreaPosition->x;
+  int CurrentWindowPositionY = WorkingAreaPosition->y;
+  *PointA = (Vector2){.x = (float)CurrentWindowSizeX / 2 + CurrentWindowPositionX,.y = (float)CurrentWindowSizeY + CurrentWindowPositionY};
+  *PointB = (Vector2){.x = (float)CurrentWindowSizeX * 3 / 4 + CurrentWindowPositionX,.y = (float)CurrentWindowSizeY /  2 + CurrentWindowPositionY};
+  *PointC = (Vector2){.x = (float)CurrentWindowSizeX / 4 + CurrentWindowPositionX,.y = (float)CurrentWindowSizeY / 2 + CurrentWindowPositionY};
 }
 bool DrawTriangleButton(TriangleButton *trg, bool shrink, int shrink_count) {
   Vector2 trgTop = trg->PointTop;
   Vector2 trgBotLef = trg->PointBottomLeft;
   Vector2 trgBotRig = trg->PointBottomRight;
+  
   if (shrink) {
     if (!trg->isFlipped) {
     trgTop = (Vector2){trgTop.x ,trgTop.y + shrink_count};
@@ -66,58 +74,64 @@ bool DrawTriangleButton(TriangleButton *trg, bool shrink, int shrink_count) {
   trg->isHovered = CheckCollisionPointTriangle(GetMousePosition(), trgTop, trgBotLef, trgBotRig);
   bool click = trg->isHovered && IsMouseButtonPressed(MOUSE_LEFT_BUTTON) ? true :false;
   DrawTriangle(trgTop, trgBotLef,trgBotRig,trg->BackgroundColor);
+  if (trg->Use_Outline) DrawTriangleLinesEx(trgTop, trgBotLef, trgBotRig, trg->OutlineThickness, trg->OutlineColor);
   return click;
 };
-void DrawTextBoxStyle(Text *Text, BoxStyle *BoxStyle){
-  Vector2 Pos = BoxStyle->Position;
-  if(BoxStyle->Type == BOXSTYLE_CIRCLE) {
-    //get radius if size x /= y use (x + y) / 2
-    float Radius = 0;
-    if (BoxStyle->Size.x == BoxStyle->Size.y) Radius = BoxStyle->Size.x;
-    else Radius = (BoxStyle->Size.x + BoxStyle->Size.y) / 2;
-    
-    if (BoxStyle->CenterAsPosition) {
-      DrawCircleV(Pos, Radius, BoxStyle->BackGroundColor);
-      if (BoxStyle->UseOutline) DrawCircleLinesEx(Pos, Radius, BoxStyle->OutlineThickness, BoxStyle->OutlineColor);
-    }
-    else {
-      Pos = (Vector2){Pos.x + Radius, Pos.y + Radius};
-      DrawCircleV(Pos, Radius, BoxStyle->BackGroundColor);
-      if (BoxStyle->UseOutline) DrawCircleLinesEx(Pos, Radius, BoxStyle->OutlineThickness, BoxStyle->OutlineColor); 
-    }
+/*If BoxStylwAsReference false then function based on text size and position*/
+void DrawTextBoxStyle(TextInfo *Text, BoxStyle *BoxStyle, bool BoxStyleAsReference){
+  Vector2 Pos = Text->Position;
+  Vector2 Size = MeasureTextEx(Text->font, Text->Text, Text->Size, Text->Spacing);
+  if (BoxStyleAsReference) {  
+    Pos = BoxStyle->Position;
+    Size = BoxStyle->Size;
   }
-  
+  //draw box
+  if (BoxStyle->CenterAsPosition) Pos = (Vector2){Pos.x - (Size.x / 2), Pos.y - (Size.y / 2)};
+  Rectangle Box = (Rectangle){Pos.x - Text->padding, Pos.y - Text->padding, Size.x + Text->padding,Size.y + Text->padding};  
+  //case rect
+  if (BoxStyle->Type == BOXSTYLE_RECTANGLE) {
+    DrawRectangleRec(Box, BoxStyle->BackGroundColor);
+    if (BoxStyle->Use_Outline) DrawRectangleLinesEx(Box, BoxStyle->OutlineThickness,BoxStyle->OutlineColor);
+  }
+    //case roundrect
+  else if (BoxStyle->Type == BOXSTYLE_ROUND_RECTANGLE) {
+    DrawRectangleRounded(Box, BoxStyle->roundness ,BoxStyle->Smoothness, BoxStyle->OutlineColor);
+    if (BoxStyle->Use_Outline) DrawRectangleRoundedLinesEx(Box, BoxStyle->roundness, BoxStyle->Smoothness, BoxStyle->OutlineThickness, BoxStyle->OutlineColor);
+  }
+  //draw text
+  if (Text->Text[0] != '\0') {
+    DrawTextEx(Text->font, Text->Text, Pos, Text->Size, Text->Spacing, Text->Color);
+  }
 }
 int main() {
-  
-  SetConfigFlags(FLAG_WINDOW_TOPMOST | FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_TRANSPARENT);
-  InitWindow(400, 400, "food");
-  SetWindowSize(PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15), PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15));
-  
+  //  SetConfigFlags(NULL);
+  InitWindow(600, 600, "food");
+  //SetWindowSize(PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15), PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15));
+  Vector2 WorkingWindowPosition = (Vector2){20,20};  
   Vector2 WorkingWindowSize = (Vector2){PercentOf(GetScreenWidth(), 75), PercentOf(GetScreenHeight(), 75)};
-  Vector2 PointA = (Vector2){.x = WorkingWindowSize.x,.y = WorkingWindowSize.y};
-  Vector2 PointB = (Vector2){.x = WorkingWindowSize.x * 3 / 4,.y = WorkingWindowSize.y / 2};
-  Vector2 PointC = (Vector2){.x = WorkingWindowSize.x / 4,.y = WorkingWindowSize.y / 2};
+  Vector2 PointA = (Vector2){.x = (float)WorkingWindowSize.x / 2 + WorkingWindowPosition.x,.y = (float)WorkingWindowSize.y + WorkingWindowPosition.y};
+  Vector2 PointB = (Vector2){.x = (float)WorkingWindowSize.x * 3 / 4 + WorkingWindowPosition.x,.y = (float)WorkingWindowSize.y /  2 + WorkingWindowPosition.y};
+  Vector2 PointC = (Vector2){.x = (float)WorkingWindowSize.x / 4 + WorkingWindowPosition.x,.y = (float)WorkingWindowSize.y / 2 + WorkingWindowPosition.y};
   WindowState CurrentWindowState = WindowState_MainMenu;
   SetTargetFPS(60);
-  TriangleButton Start = (TriangleButton){
-    .PointTop = (Vector2){WorkingWindowSize.x/2,(float)0},
+  TriangleButton Edit = (TriangleButton){
+    .PointTop = (Vector2){WorkingWindowSize.x/2 + WorkingWindowPosition.x,WorkingWindowPosition.y},
     .PointBottomLeft = PointC,
     .PointBottomRight = PointB,
-    .BackgroundColor = GREEN
+    .BackgroundColor = BLUE
   };
-
-  TriangleButton Exit = (TriangleButton){
+  // init triangle
+  TriangleButton Start = (TriangleButton){
     .PointTop = PointB,
     .PointBottomLeft = PointA,
-    .PointBottomRight = (Vector2){WorkingWindowSize.x,WorkingWindowSize.y},
-    .BackgroundColor = RED
+    .PointBottomRight = (Vector2){WorkingWindowSize.x + WorkingWindowPosition.x,WorkingWindowSize.y + WorkingWindowPosition.y},
+    .BackgroundColor = GREEN
   };
-  TriangleButton Edit = (TriangleButton) {
+  TriangleButton Exit = (TriangleButton) {
     .PointTop = PointC,
-    .PointBottomLeft = (Vector2){(float)0,WorkingWindowSize.y},
+    .PointBottomLeft = (Vector2){(float)WorkingWindowPosition.x,WorkingWindowSize.y + WorkingWindowPosition.y},
     .PointBottomRight = PointA,
-    .BackgroundColor = BLUE
+    .BackgroundColor = RED
   };
   float HalfGap = (float)gap / 2;
   TriangleButton Select = (TriangleButton) {
@@ -127,38 +141,60 @@ int main() {
     .BackgroundColor = YELLOW,
     .isFlipped = true
   };
+  char HoverTextStart[16] = "PRESS TO START";
+  char HoverTextExit[16] = "PRESS TO EDIT";
+  char HoverTextEdit[16] = "PRESS TO EXIT";
+  char HoverTextSelect[] = "PRESS TO SELECT CHARACTER";
+  TextInfo HoverText = (TextInfo) {
+    .Text = NULL,
+    .Color = WHITE,
+    .Spacing = 2,
+    .padding = 10,
+    .Size = 24,
+    .font = LoadFont("assets/Manrope/static/Manrope-Regular.ttf") 
+  };
+  BoxStyle HoverText_BoxStyle = (BoxStyle){
+    .Type = BOXSTYLE_ROUND_RECTANGLE,
+    .roundness = 0.5f,
+    .Use_Outline = true,
+    .OutlineThickness = 2,
+    .BackGroundColor = (Color){39,55,77,255},
+    .OutlineColor =  (Color){82,109,130},
+  };
   Vector2 DisplayScale = GetWindowScaleDPI();
+  Vector2 Mouse = (Vector2){0.0};
   while (!WindowShouldClose()) {
+    Mouse = GetMousePosition();
     //st
     if (CurrentWindowState == WindowState_MainMenu) {
       //printf("PointA:%f, %f PointB:%f, %f PointC:%f, %f\n",PointA.x,PointA.y,PointB.x,PointB.y,PointC.x,PointC.y);
-      //printf("PointTop:%f, %f\n",Start.PointTop.x,Start.PointTop.y);
+      //printf("PointTop:%f, %f\n",Edit.PointTop.x,Edit.PointTop.y);
+      //printf("W Top: %f, %f BotL: %f, %f BotR: %f, %f\n", Select.PointTop.x,Select.PointTop.y, Select.PointBottomLeft.x,Select.PointBottomLeft.y, Select.PointBottomRight.x,Select.PointBottomRight.y);
+      //printf("Win %f, %f\n", WorkingWindowSize.x, WorkingWindowSize.y);
       if (IsWindowResized()) {
         WorkingWindowSize = (Vector2){PercentOf(GetScreenWidth(), 75), PercentOf(GetScreenHeight(), 75)};
-        UpdatePoint(&PointA, &PointB, &PointC, &WorkingWindowSize);
-        //start update
-        Start.PointTop = (Vector2){WorkingWindowSize.x / 2,0};
-        Start.PointBottomLeft = PointC;
-        Start.PointBottomRight = PointB;
-        //exit update
-        Exit.PointTop = PointB;
-        Exit.PointBottomLeft = PointA;
-        Exit.PointBottomRight = (Vector2){WorkingWindowSize.x,WorkingWindowSize.y},
-        //Edit update
-        Edit.PointTop = PointC,
-        Edit.PointBottomLeft = (Vector2){(float)0,WorkingWindowSize.y},
-        Edit.PointBottomRight = PointA,
-        printf("RESIZED\n");
-        //Select update
-        Select.PointTop = (Vector2){PointA.x,PointA.y - HalfGap};
-        Select.PointBottomLeft = (Vector2){PointB.x, PointB.y - HalfGap};
-        Select.PointBottomRight = (Vector2){PointC.x,PointC.y - HalfGap};
+        UpdatePoint(&PointA, &PointB, &PointC, &WorkingWindowPosition,&WorkingWindowSize);
+        Edit.PointTop = (Vector2){WorkingWindowSize.x/2 + WorkingWindowPosition.x,WorkingWindowPosition.y};
+        Edit.PointBottomLeft = (Vector2){PointC.x + WorkingWindowPosition.x,PointC.y + WorkingWindowPosition.y};
+        Edit.PointBottomRight = (Vector2){PointB.x + WorkingWindowPosition.x,PointB.y + WorkingWindowPosition.y};
+
+        Start.PointTop = PointB;
+        Start.PointBottomLeft = PointA;
+        Start.PointBottomRight = (Vector2){WorkingWindowSize.x + WorkingWindowPosition.x,WorkingWindowSize.y + WorkingWindowPosition.y};
+
+        Exit.PointTop = PointC;
+        Exit.PointBottomLeft = (Vector2){WorkingWindowPosition.x,WorkingWindowSize.y + WorkingWindowPosition.y};
+        Exit.PointBottomRight = PointA;
         
+        Select.PointTop = PointA;
+        Select.PointBottomLeft = PointB;
+        Select.PointBottomRight = PointC;
+        printf("RESIZED\n");
       };
       BeginDrawing();
       ClearBackground(BLANK);
       if (DrawTriangleButton(&Start,!Start.isHovered, gap)) {
-        printf("START PRESSED\n",true, gap);
+          printf("START PRESSED\n");
       }
       if (DrawTriangleButton(&Exit, !Exit.isHovered, gap)) {
         printf("EXIT PRESSED\n");
@@ -169,8 +205,29 @@ int main() {
       if (DrawTriangleButton(&Select, !Select.isHovered, gap)) {
         printf("SELECT PRESSED\n");
       }
+        if (Start.isHovered) {
+          HoverText.Position = Mouse;
+          HoverText.Text = HoverTextStart;
+          DrawTextBoxStyle(&HoverText,&HoverText_BoxStyle, false);
+        }
+        if (Exit.isHovered) {
+          HoverText.Position = Mouse;
+          HoverText.Text = HoverTextExit;
+          DrawTextBoxStyle(&HoverText,&HoverText_BoxStyle, false);
+        }
+        if (Edit.isHovered) {
+          HoverText.Position = Mouse;
+          HoverText.Text = HoverTextEdit;
+          DrawTextBoxStyle(&HoverText,&HoverText_BoxStyle, false);
+        }
+        if (Select.isHovered) {
+          HoverText.Position = Mouse;
+          HoverText.Text = HoverTextSelect;
+          DrawTextBoxStyle(&HoverText,&HoverText_BoxStyle, false);
+        }
       EndDrawing();
     }
     //en
   }
+  UnloadFont(HoverText.font);
 }
