@@ -1,5 +1,4 @@
 #include "os.h"
-#include <X11/X.h>
 #include <stdio.h>
 #if defined(__linux)
 
@@ -25,5 +24,7 @@ void OS_GetMousePosition(int *x, int *y) {
   }
   printf("Fail Returned\n");
 }
-
+void OS_Close() {
+  XCloseDisplay(Disp);
+};
 #endif

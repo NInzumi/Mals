@@ -1,4 +1,5 @@
 #include "raylib.h"
+#include <complex.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -92,7 +93,10 @@ int main() {
   while (!WindowShouldClose()) {
     //test
     OS_GetMousePosition(&MouseX, &MouseY);
-    printf("Mouse %d,%d\n", MouseX, MouseY);
+    Vector2 WindowPos = GetWindowPosition();
+    MouseX -= WindowPos.x;
+    MouseY -= WindowPos.y;
+    printf("Mouse OS -> Window %d,%d, Offset -> %f,%f\n", MouseX, MouseY,WindowPos.x,WindowPos.y);
 
     Mouse = GetMousePosition();
     //st
@@ -123,9 +127,11 @@ int main() {
       };
       BeginDrawing();
       ClearBackground(BLANK);
+      DrawCircleV((Vector2){MouseX,MouseY}, 5, YELLOW);
       if (DrawTriangleButton(&Start,!Start.isHovered, gap)) {
           printf("START PRESSED\n");
-          // CurrentWindowState = WindowState_Play;
+          ToggleBorderlessWindowed();
+          CurrentWindowState = WindowState_Play;
       }
       if (DrawTriangleButton(&Exit, !Exit.isHovered, gap)) {
         printf("EXIT PRESSED\n");
@@ -159,10 +165,14 @@ int main() {
       EndDrawing();
     }
     else if (CurrentWindowState == WindowState_Play) {
-      
+      BeginDrawing();
+      ClearBackground(BLANK);
+      DrawLine(0,0, 100, 200, RED);
+      EndDrawing();      
     }
     //en
   }
   UnloadFont(HoverText.font);
   CloseWindow();
+  OS_Close();
 }
