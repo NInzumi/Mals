@@ -24,7 +24,11 @@ void UpdatePoint (Vector2 *PointA,Vector2 *PointB,Vector2 *PointC, Vector2 *Work
 int main() {
   SetConfigFlags(FLAG_WINDOW_TRANSPARENT|FLAG_WINDOW_UNDECORATED|FLAG_WINDOW_UNDECORATED);
   InitWindow(600, 600, "food");
+
+
   OS_Init();
+
+
   //SetWindowSize(PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15), PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15));
   Vector2 WorkingWindowSize = (Vector2){(float)GetScreenWidth() / 3, (float)GetScreenWidth() / 3};
   Vector2 WorkingWindowPosition = (Vector2){((float)GetScreenWidth() / 2) - (WorkingWindowSize.x / 2),20};  
@@ -83,12 +87,13 @@ int main() {
   Vector2 HoverTextMouseOffset = (Vector2){20,20};
   Vector2 DisplayScale = GetWindowScaleDPI();
   Vector2 Mouse = (Vector2){0.0};
-  int MouseX = 0;
-  int MouseY = 0;
+  int MouseX;
+  int MouseY;
   while (!WindowShouldClose()) {
     //test
     OS_GetMousePosition(&MouseX, &MouseY);
-    printf("Mouse %d,%d", MouseX, MouseY);
+    printf("Mouse %d,%d\n", MouseX, MouseY);
+
     Mouse = GetMousePosition();
     //st
     if (CurrentWindowState == WindowState_MainMenu) {

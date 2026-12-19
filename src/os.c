@@ -7,23 +7,23 @@
 
 static Display *Disp;
 static Window Root;
-static int *Root_X_Ret, *Root_Y_Ret, *Win_X_Ret, *Win_Y_Ret;
-static Window *Root_Ret, *Child_Ret;
-static unsigned int *Mask_Ret;
+static int Root_X_Ret, Root_Y_Ret, Win_X_Ret, Win_Y_Ret;
+static Window Root_Ret, Child_Ret;
+static unsigned int Mask_Ret;
 int OS_Init(){
   Disp = XOpenDisplay(NULL);
-  if (Disp) {
+  if (!Disp) {
     return 0;
   }
   Root = DefaultRootWindow(Disp);
   return 1;
 }
 void OS_GetMousePosition(int *x, int *y) {
-  if (XQueryPointer(Disp, Root, Root_Ret,Child_Ret,Root_X_Ret,Root_Y_Ret,Win_X_Ret,Win_Y_Ret,Mask_Ret)) {
-    x = Root_X_Ret;
-    y = Root_Y_Ret;
+  if (XQueryPointer(Disp, Root, &Root_Ret,&Child_Ret,x,y,&Win_X_Ret,&Win_Y_Ret,&Mask_Ret)) {
+    printf("OS mouse %d,%d",*x,*y);
+    return;
   }
-  printf("Returned\n");
+  printf("Fail Returned\n");
 }
 
 #endif
