@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "ui.h"
+#include "os.h"
 const int gap = 20;
 
 typedef enum {WindowState_MainMenu,WindowState_Select,WindowState_Edit, WindowState_Play} WindowState;
@@ -21,8 +22,9 @@ void UpdatePoint (Vector2 *PointA,Vector2 *PointB,Vector2 *PointC, Vector2 *Work
   *PointC = (Vector2){.x = (float)CurrentWindowSizeX / 4 + CurrentWindowPositionX,.y = (float)CurrentWindowSizeY / 2 + CurrentWindowPositionY};
 }
 int main() {
-  SetConfigFlags(FLAG_FULLSCREEN_MODE);
-  InitWindow(0, 0, "food");
+  SetConfigFlags(FLAG_WINDOW_TRANSPARENT|FLAG_WINDOW_UNDECORATED|FLAG_WINDOW_UNDECORATED);
+  InitWindow(600, 600, "food");
+  OS_Init();
   //SetWindowSize(PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15), PercentOf(GetMonitorWidth(GetCurrentMonitor()), 15));
   Vector2 WorkingWindowSize = (Vector2){(float)GetScreenWidth() / 3, (float)GetScreenWidth() / 3};
   Vector2 WorkingWindowPosition = (Vector2){((float)GetScreenWidth() / 2) - (WorkingWindowSize.x / 2),20};  
@@ -67,21 +69,26 @@ int main() {
     .Color = WHITE,
     .Spacing = 2,
     .padding = 10,
-    .Size = 14,
+    .Size = 20,
     .font = LoadFont("assets/Manrope/static/Manrope-Regular.ttf") 
   };
   BoxStyle HoverText_BoxStyle = (BoxStyle){
     .Type = BOXSTYLE_ROUND_RECTANGLE,
     .roundness = 0.5f,
     .Use_Outline = true,
-    .OutlineThickness = 2,
+    .OutlineThickness = 10,
     .BackGroundColor = (Color){39,55,77,255},
     .OutlineColor =  (Color){82,109,130},
   };
-  Vector2 HoverTextMouseOffset = (Vector2){8,8};
+  Vector2 HoverTextMouseOffset = (Vector2){20,20};
   Vector2 DisplayScale = GetWindowScaleDPI();
   Vector2 Mouse = (Vector2){0.0};
+  int MouseX = 0;
+  int MouseY = 0;
   while (!WindowShouldClose()) {
+    //test
+    OS_GetMousePosition(&MouseX, &MouseY);
+    printf("Mouse %d,%d", MouseX, MouseY);
     Mouse = GetMousePosition();
     //st
     if (CurrentWindowState == WindowState_MainMenu) {
@@ -113,7 +120,7 @@ int main() {
       ClearBackground(BLANK);
       if (DrawTriangleButton(&Start,!Start.isHovered, gap)) {
           printf("START PRESSED\n");
-          CurrentWindowState = WindowState_Play;
+          // CurrentWindowState = WindowState_Play;
       }
       if (DrawTriangleButton(&Exit, !Exit.isHovered, gap)) {
         printf("EXIT PRESSED\n");

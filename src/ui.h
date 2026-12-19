@@ -1,5 +1,6 @@
-#include <raylib.h>
-#pragma once
+#ifndef UI_H
+#define UI_H
+#include "raylib.h"
 typedef enum {BOXSTYLE_RECTANGLE,BOXSTYLE_ROUND_RECTANGLE} BoxStyle_Type;
 typedef struct {
   Vector2 Position;
@@ -35,3 +36,4 @@ typedef struct {
 } TriangleButton;
 bool DrawTriangleButton(TriangleButton *trg, bool shrink, int shrink_count);
 void DrawTextBoxStyle(TextInfo *Text, BoxStyle *BoxStyle, bool BoxStyleAsReference);
+#endif
